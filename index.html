@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="SMC PRO mobile trading analysis demo">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>SMC PRO</title>
+  <style>
+    :root{color-scheme:dark;--bg:#080e19;--panel:#111b2b;--panel2:#172338;--line:#26364d;--muted:#9aabc1;--text:#eef4ff;--green:#2bd69a;--red:#ff647c;--blue:#73a7ff;--amber:#ffc66d}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    header{position:sticky;top:0;z-index:2;background:#0b1220f2;border-bottom:1px solid var(--line);padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+    .brand{font-size:20px;font-weight:850;letter-spacing:.7px}.brand span{color:var(--green)}.tag{font-size:10px;color:var(--amber);border:1px solid #765b32;border-radius:20px;padding:4px 7px}
+    main{max-width:760px;margin:auto;padding:14px 13px 34px}.notice{background:#302615;border:1px solid #73552c;color:#ffdda7;border-radius:12px;padding:11px 12px;font-size:12px;line-height:1.45;margin-bottom:13px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:11px}
+    .label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.8px}.value{font-size:21px;font-weight:750;margin-top:5px}.positive{color:var(--green)}.negative{color:var(--red)}
+    .controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:11px}select,button{width:100%;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:12px;font-size:14px}
+    button{background:#1e3a5f;border-color:#315b8c;font-weight:700}h2{font-size:15px;margin:0 0 12px}.chartwrap{height:230px;background:#0c1524;border:1px solid var(--line);border-radius:10px;overflow:hidden}canvas{width:100%;height:100%;display:block}
+    .signal{display:flex;align-items:center;justify-content:space-between;gap:10px}.pill{font-size:12px;font-weight:800;padding:6px 10px;border-radius:20px;background:#183c32;color:var(--green)}.pill.neutral{background:#302b20;color:var(--amber)}
+    .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.metric{background:var(--panel2);padding:10px;border-radius:10px}.metric b{display:block;margin-top:4px;font-size:14px}
+    .checks{display:grid;grid-template-columns:1fr 1fr;gap:9px}.check{padding:10px;background:var(--panel2);border-radius:9px;font-size:13px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-right:7px}
+    .muted{color:var(--muted);font-size:12px;line-height:1.5}.watch{display:flex;justify-content:space-between;padding:10px 2px;border-bottom:1px solid var(--line);font-size:13px}.watch:last-child{border:0}
+    footer{text-align:center;color:var(--muted);font-size:11px;padding:12px}
+    @media(min-width:600px){.row{grid-template-columns:repeat(4,1fr)}.controls{grid-template-columns:2fr 1fr 1fr}.chartwrap{height:300px}}
+  </style>
+</head>
+<body>
+<header><div class="brand">SMC <span>PRO</span></div><div class="tag">DEMO MODE</div></header>
+<main>
+  <div class="notice"><b>Demo data only:</b> This prototype does not connect to NSE, Zerodha or a live market feed. Prices, candles and SMC status are illustrative—not trading advice or actionable signals.</div>
+  <div class="controls">
+    <select id="symbol" aria-label="Symbol"><option>RELIANCE</option><option>HDFCBANK</option><option>INFY</option><option>SBIN</option><option>TCS</option><option>NIFTY</option><option>BANKNIFTY</option></select>
+    <select id="tf" aria-label="Timeframe"><option>1H</option><option>15M</option><option selected>5M</option><option>1M</option></select>
+    <button id="refresh">Refresh demo</button>
+  </div>
+  <div class="row">
+    <div class="card"><div class="label">Demo price</div><div class="value" id="price">1,245.60</div></div>
+    <div class="card"><div class="label">Market bias</div><div class="value positive" id="bias">Bullish</div></div>
+    <div class="card"><div class="label">Structure</div><div class="value" id="structure">BOS</div></div>
+    <div class="card"><div class="label">Timeframe</div><div class="value" id="tfvalue">5M</div></div>
+  </div>
+  <section class="card">
+    <h2>Price chart · illustrative candles</h2>
+    <div class="chartwrap"><canvas id="chart"></canvas></div>
+    <p class="muted">Candles are randomly generated for interface preview. They do not represent actual market prices.</p>
+  </section>
+  <section class="card">
+    <div class="signal"><h2>SMC signal overview</h2><span class="pill neutral" id="signal">DEMO / WAIT</span></div>
+    <div class="grid2">
+      <div class="metric"><span class="label">Entry</span><b id="entry">—</b></div>
+      <div class="metric"><span class="label">Stop loss</span><b id="sl">—</b></div>
+      <div class="metric"><span class="label">Target 1</span><b id="t1">—</b></div>
+      <div class="metric"><span class="label">Target 2</span><b id="t2">—</b></div>
+    </div>
+  </section>
+  <section class="card"><h2>SMC concepts</h2><div class="checks">
+    <div class="check"><span class="dot"></span>BOS · demo</div><div class="check"><span class="dot"></span>CHOCH · demo</div>
+    <div class="check"><span class="dot"></span>Liquidity sweep · demo</div><div class="check"><span class="dot"></span>Inducement · demo</div>
+    <div class="check"><span class="dot"></span>Order Block · demo</div><div class="check"><span class="dot"></span>Fair Value Gap · demo</div>
+    <div class="check"><span class="dot"></span>Premium / Discount · demo</div><div class="check"><span class="dot"></span>Multi-timeframe · preview</div>
+  </div></section>
+  <section class="card"><h2>Watchlist</h2><div id="watchlist"></div></section>
+  <footer>SMC PRO mobile preview · No live market data · Use for interface testing only</footer>
+</main>
+<script>
+const canvas=document.getElementById('chart'),ctx=canvas.getContext('2d');
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,w,h);ctx.strokeStyle='#203047';ctx.lineWidth=1;
+ for(let i=1;i<5;i++){let y=h*i/5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+ let p=120, candles=[];for(let i=0;i<42;i++){let o=p,c=o+(Math.random()-.46)*9,hi=Math.max(o,c)+Math.random()*5,lo=Math.min(o,c)-Math.random()*5;candles.push({o,c,hi,lo});p=c}
+ let cw=w/48; candles.forEach((x,i)=>{let xx=8+i*cw,scale=(h-24)/55, y=v=>h-10-(v-95)*scale;let up=x.c>=x.o;ctx.strokeStyle=up?'#2bd69a':'#ff647c';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(xx+cw/2,y(x.hi));ctx.lineTo(xx+cw/2,y(x.lo));ctx.stroke();let top=y(Math.max(x.o,x.c)),ht=Math.max(2,Math.abs(y(x.o)-y(x.c)));ctx.fillRect(xx,top,Math.max(3,cw-2),ht)});
+}
+function refresh(){let base=100+Math.random()*2400;let up=Math.random()>.38;document.getElementById('price').textContent=base.toLocaleString('en-IN',{maximumFractionDigits:2});let bias=document.getElementById('bias');bias.textContent=up?'Bullish':'Bearish';bias.className='value '+(up?'positive':'negative');document.getElementById('structure').textContent=up?'BOS':'CHOCH';document.getElementById('tfvalue').textContent=document.getElementById('tf').value;document.getElementById('signal').textContent='DEMO / WAIT';let e=base.toFixed(2);document.getElementById('entry').textContent=e;document.getElementById('sl').textContent=(base*(up?.995:1.005)).toFixed(2);document.getElementById('t1').textContent=(base*(up?1.01:.99)).toFixed(2);document.getElementById('t2').textContent=(base*(up?1.02:.98)).toFixed(2);draw()}
+document.getElementById('refresh').onclick=refresh;document.getElementById('tf').onchange=refresh;document.getElementById('symbol').onchange=refresh;
+document.getElementById('watchlist').innerHTML=['RELIANCE','HDFCBANK','INFY','SBIN','TCS','NIFTY','BANKNIFTY'].map((s,i)=>`<div class="watch"><b>${s}</b><span class="${i%2?'negative':'positive'}">${i%2?'−':'+'}${(Math.random()*1.8).toFixed(2)}% <small>demo</small></span></div>`).join('');
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+window.addEventListener('resize',draw);refresh();
+</script>
+</body></html>
